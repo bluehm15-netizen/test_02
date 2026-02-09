@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>지구 쓰담쓰담 | SDG 12·13</title>
+<style>
+  :root{
+    --green:#22aa6b; --dark:#16302b; --light:#f2fbf7; --amber:#ffb703; --red:#ef476f;
+  }
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,'Noto Sans KR',sans-serif;background:var(--light);color:#222;margin:0;}
+  header{padding:20px 16px;background:linear-gradient(90deg,var(--green),#44c78a);color:white}
+  h1{margin:0;font-size:1.4rem}
+  .wrap{max-width:880px;margin:0 auto;padding:16px}
+  .card{background:white;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.07);padding:16px;margin:12px 0}
+  .grid{display:grid;gap:12px}
+  @media(min-width:700px){.grid2{grid-template-columns:1fr 1fr}}
+  label{display:block;margin:8px 0 4px;font-weight:600}
+  input[type="number"]{width:100%;padding:10px;border:1px solid #ddd;border-radius:10px}
+  .btn{border:0;background:var(--green);color:#fff;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:700}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .muted{color:#666;font-size:.92rem}
+  .pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.85rem;margin-left:6px;background:#eaf8f0;color:#15824e}
+  .result{font-size:1.6rem;font-weight:800;color:var(--dark)}
+  .hug{border-left:6px solid var(--green);padding:8px 12px;background:#f6fff9;border-radius:8px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px;border-bottom:1px solid #eee;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  .tag{display:inline-block;background:#eef2ff;color:#3b5bfd;font-weight:700;border-radius:8px;padding:2px 8px;margin:0 4px 4px 0;font-size:.8rem}
+  .danger{color:var(--red)}
+  .ok{color:var(--green)}
+  small.code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f7f7f7;border:1px solid #eee;border-radius:6px;padding:2px 6px}
+</style>
+</head>
+<body>
+  <header>
+    <h1>지구 쓰담쓰담 <span class="pill">SDG 12 · 13</span></h1>
+    <div class="muted">오늘 쓴 플라스틱을 입력하면, 지구에게 얼마나 미안한지(탄소발자국)를 알려드려요.</div>
+  </header>
+
+  <div class="wrap">
+    <div class="card grid grid2">
+      <div>
+        <h3>빠른 계산 (개수만)</h3>
+        <label>오늘 사용한 플라스틱 개수</label>
+        <input id="quickCount" type="number" min="0" step="1" placeholder="예) 3" />
+        <label>평균 배출계수 (kgCO₂e/개) <span class="muted">(수정 가능)</span></label>
+        <input id="avgEF" type="number" min="0" step="0.001" value="0.06" />
+        <button class="btn" onclick="calcQuick()">계산하기</button>
+        <div id="quickOut" class="muted" style="margin-top:10px"></div>
+        <div class="muted" style="margin-top:8px">
+          참고: 기본 0.06은 물병·컵 중심 혼합바구니 가정의 수업용 평균치입니다. 
+          <span class="tag">병≈0.12</span><span class="tag">컵≈0.05</span><span class="tag">빨대≈0.0015</span><span class="tag">봉투≈0.0016</span>
+        </div>
+      </div>
+      <div>
+        <h3>정밀 계산 (품목별)</h3>
+        <div class="grid" style="grid-template-columns:1.4fr .8fr .8fr">
+          <div class="muted"><b>품목</b></div><div class="muted"><b>개수</b></div><div class="muted"><b>계수</b> (kgCO₂e/개)</div>
+          <div>500mL PET 물병</div><input id="bottle" type="number" min="0" step="1" value="0"/><input id="efBottle" type="number" step="0.001" value="0.12"/>
+          <div>일회용 PP 컵</div><input id="cup" type="number" min="0" step="1" value="0"/><input id="efCup" type="number" step="0.001" value="0.05"/>
+          <div>PP 빨대</div><input id="straw" type="number" min="0" step="1" value="0"/><input id="efStraw" type="number" step="0.0001" value="0.0015"/>
+          <div>경량 비닐봉투</div><input id="bag" type="number" min="0" step="1" value="0"/><input id="efBag" type="number" step="0.0001" value="0.0016"/>
+        </div>
+        <button class="btn" style="margin-top:8px" onclick="calcDetailed()">계산하기</button>
+        <div id="detailOut" class="muted" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>오늘의 결과</h3>
+      <div class="result" id="total">0.000 kgCO₂e</div>
+      <div class="hug" id="hug">아직 계산하지 않았어요. 오늘을 기록해볼까요?</div>
+      <div class="muted" id="apology">미안함 지수: 0점</div>
+      <button class="btn" onclick="saveToday()">오늘 기록 저장</button>
+      <div class="muted" style="margin-top:8px">* 데이터는 이 기기(<small class="code">localStorage</small>)에만 저장됩니다.</div>
+    </div>
+
+    <div class="card">
+      <h3>나의 기록</h3>
+      <table id="logTbl">
+        <thead><tr><th>날짜</th><th>배출량(kg)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="summary" class="muted" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h3>바로 실천 팁</h3>
+      <ul>
+        <li>물병 → <b>텀블러/정수기</b> 전환 (PET 병 1개 ≈ 0.12kgCO₂e 절감 효과) 👍</li>
+        <li>일회용컵 → <b>머그/다회용컵</b> (적은 재사용 횟수로도 손익분기 가능)</li>
+        <li>빨대·비닐은 <b>‘필요할 때만’</b> 요청</li>
+      </ul>
+    </div>
+  </div>
+
+<script>
+let todayTotal = 0;
+
+function format(n){ return (Math.round(n*1000)/1000).toFixed(3); }
+
+function comfortMessage(kg){
+  if(kg <= 0.1) return "오늘도 지구가 살짝 미소 지어요 😊 작은 실천이 가장 큰 시작이에요.";
+  if(kg <= 0.5) return "괜찮아요! 내일은 텀블러 한 번? 지구가 가볍게 안아줘요.";
+  if(kg <= 1.0) return "토닥토닥🤗 오늘을 알았으니, 내일은 병 1개만 줄여볼까요?";
+  return "지구가 진지하게 손 내밀어요. 물병→텀블러, 일회용컵→머그로 바꾸면 절반 이상 줄일 수 있어요!";
+}
+
+function setResult(kg){
+  todayTotal = kg;
+  document.getElementById('total').textContent = `${format(kg)} kgCO₂e`;
+  document.getElementById('hug').textContent = comfortMessage(kg);
+  document.getElementById('apology').textContent = `미안함 지수: ${Math.round(kg*100)}점`;
+}
+
+function calcQuick(){
+  const c = Number(document.getElementById('quickCount').value||0);
+  const ef = Number(document.getElementById('avgEF').value||0.06);
+  const kg = c * ef;
+  document.getElementById('quickOut').textContent = `대략 ${format(kg)} kgCO₂e`;
+  setResult(kg);
+}
+
+function calcDetailed(){
+  const bottle = Number(document.getElementById('bottle').value||0);
+  const cup = Number(document.getElementById('cup').value||0);
+  const straw = Number(document.getElementById('straw').value||0);
+  const bag = Number(document.getElementById('bag').value||0);
+  const efBottle = Number(document.getElementById('efBottle').value||0.12);
+  const efCup = Number(document.getElementById('efCup').value||0.05);
+  const efStraw = Number(document.getElementById('efStraw').value||0.0015);
+  const efBag = Number(document.getElementById('efBag').value||0.0016);
+  const kg = bottle*efBottle + cup*efCup + straw*efStraw + bag*efBag;
+  const out = `병:${bottle}×${efBottle} + 컵:${cup}×${efCup} + 빨대:${straw}×${efStraw} + 봉투:${bag}×${efBag}`;
+  document.getElementById('detailOut').textContent = `${out} = ${format(kg)} kgCO₂e`;
+  setResult(kg);
+}
+
+function saveToday(){
+  const key='huglog';
+  const logs = JSON.parse(localStorage.getItem(key)||'[]');
+  const d = new Date(); const date = d.toISOString().slice(0,10);
+  logs.push({date, kg: Number(todayTotal||0)});
+  localStorage.setItem(key, JSON.stringify(logs));
+  renderLog();
+}
+
+function renderLog(){
+  const key='huglog';
+  const logs = JSON.parse(localStorage.getItem(key)||'[]');
+  const tbody = document.querySelector('#logTbl tbody');
+  tbody.innerHTML='';
+  let sum=0;
+  logs.slice(-14).reverse().forEach(r=>{
+    sum+=r.kg;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${r.date}</td><td>${format(r.kg)}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('summary').textContent = `최근 ${Math.min(14,logs.length)}일 합계: ${format(sum)} kgCO₂e`;
+}
+
+renderLog();
+</script>
+</body>
+</html>
