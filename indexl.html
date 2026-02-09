@@ -4,10 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>지구 쓰담쓰담 | SDG 12·13</title>
+<meta name="description" content="오늘 쓴 플라스틱을 입력하면 지구에게 얼마나 미안한지(탄소발자국)를 계산하고 위로를 전해요." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2748%27 fill=%27%2322aa6b%27/%3E%3Cpath d=%27M50 18c-9 0-17 4-23 11 9 1 17 6 23 13 6-7 14-12 23-13-6-7-14-11-23-11zm-27 19c-3 6-4 12-3 19 1 7 4 13 9 18 4-9 12-16 21-20-7-6-16-10-27-17zm54 0c-11 7-20 11-27 17 9 4 17 11 21 20 5-5 8-11 9-18 1-7 0-13-3-19z%27 fill=%27white%27/%3E%3C/svg%3E" />
 <style>
   :root{
     --green:#22aa6b; --dark:#16302b; --light:#f2fbf7; --amber:#ffb703; --red:#ef476f;
   }
+  *{box-sizing:border-box}
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,'Noto Sans KR',sans-serif;background:var(--light);color:#222;margin:0;}
   header{padding:20px 16px;background:linear-gradient(90deg,var(--green),#44c78a);color:white}
   h1{margin:0;font-size:1.4rem}
@@ -30,6 +33,7 @@
   .danger{color:var(--red)}
   .ok{color:var(--green)}
   small.code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f7f7f7;border:1px solid #eee;border-radius:6px;padding:2px 6px}
+  footer{padding:24px 16px;color:#666;text-align:center;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -88,12 +92,17 @@
     <div class="card">
       <h3>바로 실천 팁</h3>
       <ul>
-        <li>물병 → <b>텀블러/정수기</b> 전환 (PET 병 1개 ≈ 0.12kgCO₂e 절감 효과) 👍</li>
+        <li>물병 → <b>텀블러/정수기</b> 전환 (PET 병 1개 ≈ 0.12kgCO₂e 절감 효과)</li>
         <li>일회용컵 → <b>머그/다회용컵</b> (적은 재사용 횟수로도 손익분기 가능)</li>
         <li>빨대·비닐은 <b>‘필요할 때만’</b> 요청</li>
       </ul>
     </div>
   </div>
+
+  <footer>
+    © 지구 쓰담쓰담 · SDG 12·13 · 만든 이: 우리 반<br/>
+    <span class="muted">배출계수는 수업용 기본값이며, 지역·무게·처리방식에 따라 달라질 수 있어요.</span>
+  </footer>
 
 <script>
 let todayTotal = 0;
@@ -102,7 +111,7 @@ function format(n){ return (Math.round(n*1000)/1000).toFixed(3); }
 
 function comfortMessage(kg){
   if(kg <= 0.1) return "오늘도 지구가 살짝 미소 지어요 😊 작은 실천이 가장 큰 시작이에요.";
-  if(kg <= 0.5) return "괜찮아요! 내일은 텀블러 한 번? 지구가 가볍게 안아줘요.";
+  if(kg <= 0.5) return "괜찮어요! 내일은 텀블러 한 번? 지구가 가볍게 안아줘요.";
   if(kg <= 1.0) return "토닥토닥🤗 오늘을 알았으니, 내일은 병 1개만 줄여볼까요?";
   return "지구가 진지하게 손 내밀어요. 물병→텀블러, 일회용컵→머그로 바꾸면 절반 이상 줄일 수 있어요!";
 }
@@ -140,7 +149,7 @@ function calcDetailed(){
 function saveToday(){
   const key='huglog';
   const logs = JSON.parse(localStorage.getItem(key)||'[]');
-  const d = new Date(); const date = d.toISOString().slice(0,10);
+  const d = new Date(); const date = new Date(Date.now()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
   logs.push({date, kg: Number(todayTotal||0)});
   localStorage.setItem(key, JSON.stringify(logs));
   renderLog();
